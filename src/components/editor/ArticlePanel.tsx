@@ -62,6 +62,7 @@ function NewsControls({
   const wrapping = images.some((i) => (i.float ?? "left") === "left" || i.float === "right");
   const columns = block.columns ?? (wrapping ? 1 : 2);
   const scale = block.headlineScale ?? 1;
+  const subScale = block.subheadScale ?? scale;
 
   const setImages = (next: ImageRef[]) => set(withNewsImages(block, next));
   const replaceAt = (idx: number, next: ImageRef | undefined) =>
@@ -111,6 +112,19 @@ function NewsControls({
           step={0.1}
           value={scale}
           onChange={(e) => set({ ...block, headlineScale: Number(e.target.value) })}
+          className="w-full"
+        />
+      </div>
+
+      <div className="space-y-1">
+        <label className="text-sm font-semibold">सबहेडर आकार ({subScale.toFixed(1)}x)</label>
+        <input
+          type="range"
+          min={0.5}
+          max={2.5}
+          step={0.1}
+          value={subScale}
+          onChange={(e) => set({ ...block, subheadScale: Number(e.target.value) })}
           className="w-full"
         />
       </div>

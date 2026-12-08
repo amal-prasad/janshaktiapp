@@ -62,6 +62,8 @@ export type NewsBlock = Base & {
   fontFamily?: string;
   /** headline scale multiplier, 1 = default */
   headlineScale?: number;
+  /** subhead (kicker) scale multiplier; undefined = follows headlineScale (legacy) */
+  subheadScale?: number;
   /** fixed block height in mm; body text clips at this, doesn't push page. undefined = 90mm */
   heightMm?: number;
   /** number of text columns. undefined defaults to 1 or 2 based on wrapping */

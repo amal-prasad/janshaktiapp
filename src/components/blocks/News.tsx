@@ -317,6 +317,11 @@ function Render({ block, editing, onChange, onResizeHeight }: BlockRenderProps<N
   const { placedMm } = usePrintContext();
   const bodyRef = useRef<HTMLDivElement>(null);
   const columnWrapRef = useRef<HTMLDivElement>(null);
+  // Resize drags call onChange from window listeners bound at pointerdown; the
+  // block they captured predates the body's blur-save on that same click, so
+  // spreading it would put the old body text back. Always build on the latest.
+  const blockRef = useRef(block);
+  blockRef.current = block;
 
   const headlineStyle: CSSProperties = {
     fontWeight: 700,
@@ -332,24 +337,28 @@ function Render({ block, editing, onChange, onResizeHeight }: BlockRenderProps<N
   const wrapping = flowImages.some((i) => (i.float ?? "left") === "left" || i.float === "right");
   const blockHeightMm = block.heightMm ?? 90;
 
-  const replaceImage = (target: ImageRef, next: ImageRef | null) => {
-    const idx = images.indexOf(target);
-    if (idx < 0) return;
-    const nextImages = [...images];
+  // By index, not identity: mid-drag the stored image is already a newer object.
+  const replaceImage = (idx: number, next: ImageRef | null) => {
+    const latest = blockRef.current;
+    const nextImages = [...newsImages(latest)];
+    if (idx < 0 || idx >= nextImages.length) return;
     if (next) nextImages[idx] = next;
     else nextImages.splice(idx, 1);
-    onChange(withNewsImages(block, nextImages));
+    onChange(withNewsImages(latest, nextImages));
   };
 
-  const figureProps = (image: ImageRef, inStrip: boolean) => ({
-    image,
-    editing,
-    inStrip,
-    blockHeightMm,
-    placedMm,
-    onChange: (next: ImageRef) => replaceImage(image, next),
-    onRemove: () => replaceImage(image, null),
-  });
+  const figureProps = (image: ImageRef, inStrip: boolean) => {
+    const idx = images.indexOf(image);
+    return {
+      image,
+      editing,
+      inStrip,
+      blockHeightMm,
+      placedMm,
+      onChange: (next: ImageRef) => replaceImage(idx, next),
+      onRemove: () => replaceImage(idx, null),
+    };
+  };
 
   return (
     <div style={{ width: "100%", fontFamily: fontStack(block.fontFamily) }}>
@@ -372,7 +381,7 @@ function Render({ block, editing, onChange, onResizeHeight }: BlockRenderProps<N
             style={{
               color: "#dc2626", // Red text to match the example kicker
               fontWeight: 700,
-              fontSize: `${1.1 * (block.headlineScale ?? 1)}em`,
+              fontSize: `${1.1 * (block.subheadScale ?? block.headlineScale ?? 1)}em`,
               marginBottom: "0.5mm",
             }}
           >
@@ -481,7 +490,7 @@ function Render({ block, editing, onChange, onResizeHeight }: BlockRenderProps<N
                     const dy = ev.clientY - startY;
                     const newHeightMm = Math.max(20, startHeightMm + dy / (MM_TO_PX * zoom));
                     if (onResizeHeight) onResizeHeight(newHeightMm);
-                    else onChange({ ...block, heightMm: newHeightMm });
+                    else onChange({ ...blockRef.current, heightMm: newHeightMm });
                   };
                   const onUp = () => {
                     window.removeEventListener("pointermove", onMove);

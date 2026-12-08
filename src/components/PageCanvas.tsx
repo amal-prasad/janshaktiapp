@@ -86,13 +86,21 @@ export default function PageCanvas({
 
   const scale = fitScale * zoom;
 
+  // Drag handlers (block height, photo resize) keep their pointerdown-time
+  // closures alive across renders. Reading `rows` from a ref means an edit
+  // saved mid-drag (e.g. the body's blur on that same mousedown) isn't
+  // overwritten by the stale snapshot -- that was wiping freshly typed text.
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
   const rowOps = (rowId: string): RowOps => ({
-    onAddBlock: (colId, block) => onRowsChange(addBlock(rows, rowId, colId, block)),
-    onUpdateBlock: (colId, blockId, next) => onRowsChange(updateBlock(rows, rowId, colId, blockId, next)),
-    onRemoveBlock: (colId, blockId) => onRowsChange(removeBlock(rows, rowId, colId, blockId)),
-    onMoveBlock: (colId, blockId, dir) => onRowsChange(moveBlock(rows, rowId, colId, blockId, dir)),
+    onAddBlock: (colId, block) => onRowsChange(addBlock(rowsRef.current, rowId, colId, block)),
+    onUpdateBlock: (colId, blockId, next) =>
+      onRowsChange(updateBlock(rowsRef.current, rowId, colId, blockId, next)),
+    onRemoveBlock: (colId, blockId) => onRowsChange(removeBlock(rowsRef.current, rowId, colId, blockId)),
+    onMoveBlock: (colId, blockId, dir) =>
+      onRowsChange(moveBlock(rowsRef.current, rowId, colId, blockId, dir)),
     onResizeHeight: (colId, blockId, heightMm) =>
-      onRowsChange(setBlockHeight(rows, rowId, colId, blockId, heightMm)),
+      onRowsChange(setBlockHeight(rowsRef.current, rowId, colId, blockId, heightMm)),
   });
 
   return (
