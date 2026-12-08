@@ -1,5 +1,5 @@
 "use client";
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import type { CSSProperties } from "react";
 import type { ImageRef, NewsBlock } from "@/lib/types";
 import { newsImages, withNewsImages } from "@/lib/types";
@@ -322,6 +322,12 @@ function Render({ block, editing, onChange, onResizeHeight }: BlockRenderProps<N
   // spreading it would put the old body text back. Always build on the latest.
   const blockRef = useRef(block);
   blockRef.current = block;
+  // React 19 re-applies dangerouslySetInnerHTML whenever the prop OBJECT
+  // changes (identity, not the html string). A fresh {__html} each render
+  // reset the body on every unrelated re-render (lock heartbeat, autosave,
+  // panel clicks) -- dropping the selection and any unsaved typing.
+  const bodyHtml = bodyToHtml(block);
+  const bodyHtmlProp = useMemo(() => ({ __html: bodyHtml }), [bodyHtml]);
 
   const headlineStyle: CSSProperties = {
     fontWeight: 700,
@@ -471,7 +477,7 @@ function Render({ block, editing, onChange, onResizeHeight }: BlockRenderProps<N
               lineHeight: 1.4,
               textAlign: "left",
             }}
-            dangerouslySetInnerHTML={{ __html: bodyToHtml(block) }}
+            dangerouslySetInnerHTML={bodyHtmlProp}
           />
         </div>
 
